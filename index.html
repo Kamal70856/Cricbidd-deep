@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CricBidd — Live Cricket Auction</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card2: #1e293b;
+      --accent: #10b981;
+      --accent2: #3b82f6;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding-bottom: 84px;
+    }
+    header {
+      background: linear-gradient(135deg, #064e3b, #0f172a);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 12px; color: #a7f3d0; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .container { max-width: 960px; margin: 14px auto; padding: 0 12px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .panel-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent2);
+    }
+    button.green { background: var(--accent); color: #052e16; }
+    button.warn { background: var(--warn); color: #1f1300; }
+    button.danger { background: var(--danger); }
+    button.ghost { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .player-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .dp {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 6px;
+      margin-top: 6px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 25;
+    }
+    .nav-btn {
+      background: transparent;
+      border-radius: 0;
+      color: var(--muted);
+      padding: 10px 6px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav-btn.active { color: #34d399; background: #0f172a; }
+    .hidden { display: none; }
+    .status-msg { font-size: 12px; color: #34d399; margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand-title">CRICBIDD AUCTION</div>
+      <div class="brand-sub" id="activeTourneyLabel">Tournament: Not Selected</div>
+    </div>
+    <span class="badge" id="syncStatus">Firebase Ready</span>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: PLAYER REGISTRATION (DIRECT ADD TO POOL) -->
+    <section id="tab-register" class="tab-view">
+      <div class="panel">
+        <div class="panel-title">Player Registration Form (Share Link With Players)</div>
+        <div class="grid-2">
+          <div>
+            <label>Tournament Code *</label>
+            <input id="regTourneyCode" placeholder="e.g. SPL2026" />
+          </div>
+          <div>
+            <label>Player Full Name *</label>
+            <input id="regName" placeholder="Apna poora naam likhein" />
+          </div>
+          <div>
+            <label>Age *</label>
+            <input id="regAge" type="number" min="10" max="80" placeholder="e.g. 22" />
+          </div>
+          <div>
+            <label>Mobile Number *</label>
+            <input id="regMobile" type="tel" placeholder="10-digit mobile number" />
+          </div>
+          <div>
+            <label>Role *</label>
+            <select id="regRole">
+              <option value="Batsman">Batsman</option>
+              <option value="Bowler">Bowler</option>
+              <option value="All-Rounder">All-Rounder</option>
+              <option value="Wicketkeeper">Wicketkeeper</option>
+              <option value="WK-Batsman">WK-Batsman</option>
+            </select>
+          </div>
+          <div>
+            <label>Batting Arm *</label>
+            <select id="regBatArm">
+              <option value="Right-hand">Right-hand</option>
+              <option value="Left-hand">Left-hand</option>
+            </select>
+          </div>
+          <div>
+            <label>Bowling Arm *</label>
+            <select id="regBowlArm">
+              <option value="Right-arm Medium">Right-arm Medium</option>
+              <option value="Right-arm Fast">Right-arm Fast</option>
+              <option value="Right-arm Spin">Right-arm Spin</option>
+              <option value="Left-arm Medium/Fast">Left-arm Medium/Fast</option>
+              <option value="Left-arm Spin">Left-arm Spin</option>
+              <option value="None">None / Part-time</option>
+            </select>
+          </div>
+          <div>
+            <label>Uniform / T-Shirt Size *</label>
+            <select id="regSize">
+              <option value="S">S</option>
+              <option value="M">M</option>
+              <option value="L">L</option>
+              <option value="XL">XL</option>
+              <option value="XXL">XXL</option>
+            </select>
+          </div>
+          <div>
+            <label>Player DP / Photo (Optional)</label>
+            <input id="regPhoto" type="file" accept="image/*" />
+          </div>
+          <div>
+            <label>Preferred Grade / Base Hint</label>
+            <select id="regGradeHint">
+              <option value="A">Grade A</option>
+              <option value="B">Grade B</option>
+              <option value="C">Grade C</option>
+              <option value="D">Grade D</option>
+              <option value="E">Grade E</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Extra Details / Past Experience</label>
+          <textarea id="regNotes" placeholder="Village/city, best performance, availability..."></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="green" id="btnSubmitPlayer">Submit Player Profile</button>
+          <button class="ghost" id="btnCopyShareLink">Copy Registration Link</button>
+        </div>
+        <div class="status-msg" id="regStatus"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TOURNAMENT OWNER POOL MANAGEMENT -->
+    <section id="tab-organizer" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-title">Tournament & Pool Control</div>
+        <div class="grid-3">
+          <div>
+            <label>Tournament Code</label>
+            <input id="orgTourneyCode" placeholder="e.g. SPL2026" />
+          </div>
+          <div>
+            <label>Default Base Price (₹)</label>
+            <input id="orgBasePrice" type="number" value="10000" />
+          </div>
+          <div>
+            <label>Action</label>
+            <div class="btn-row" style="margin-top:0;">
+              <button id="btnLoadTourney">Load Pool</button>
+              <button class="ghost" id="btnExportCSV">Export CSV</button>
+            </div>
+          </div>
+        </div>
+        <div class="status-msg" id="orgStatus"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Auction Player Pool (<span id="poolCount">0</span>)</div>
+        <div id="poolList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE AUCTION DESK -->
+    <section id="tab-auction" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-title">Live Player On Block</div>
+        <div id="liveStage">
+          <div class="meta">Pool tab mein se kisi player par "Put On Bid" dabayein.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REGISTERED PLAYERS DIRECTORY -->
+    <section id="tab-players" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-title">All Registered Players</div>
+        <div id="directoryList"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-register"><span>Player Form</span></button>
+    <button class="nav-btn" data-tab="tab-organizer"><span>Manage Pool</span></button>
+    <button class="nav-btn" data-tab="tab-auction"><span>Live Bid</span></button>
+    <button class="nav-btn" data-tab="tab-players"><span>Players</span></button>
+  </nav>
+
+  <script>
+    // Apna Firebase config yahan rakhein
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "cricbidd-deep.firebaseapp.com",
+      databaseURL: "https://cricbidd-deep-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "cricbidd-deep",
+      storageBucket: "cricbidd-deep.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    let db = null;
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      document.getElementById("syncStatus").textContent = "DB Connected";
+    } catch (e) {
+      document.getElementById("syncStatus").textContent = "Local Fallback";
+    }
+
+    const state = {
+      tourneyCode: "SPL2026",
+      players: [],
+      livePlayerId: null,
+      currentBid: 0
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramCode = (urlParams.get("t") || "").trim().toUpperCase();
+    if (paramCode) state.tourneyCode = paramCode;
+
+    document.getElementById("regTourneyCode").value = state.tourneyCode;
+    document.getElementById("orgTourneyCode").value = state.tourneyCode;
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
+        document.getElementById(target).classList.remove("hidden");
+      });
+    });
+
+    function compressPhoto(file) {
+      return new Promise(resolve => {
+        if (!file) return resolve("");
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxW = 240;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.65));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function getLocalKey(code) {
+      return "cricbidd_direct_pool_" + code;
+    }
+
+    function saveLocalPool(code, data) {
+      localStorage.setItem(getLocalKey(code), JSON.stringify(data));
+    }
+
+    function loadLocalPool(code) {
+      try {
+        return JSON.parse(localStorage.getItem(getLocalKey(code))) || { players: [], livePlayerId: null, currentBid: 0 };
+      } catch {
+        return { players: [], livePlayerId: null, currentBid: 0 };
+      }
+    }
+
+    function subscribeTournament(code) {
+      state.tourneyCode = (code || "SPL2026").trim().toUpperCase();
+      document.getElementById("activeTourneyLabel").textContent = "Tournament: " + state.tourneyCode;
+      const localData = loadLocalPool(state.tourneyCode);
+      state.players = localData.players || [];
+      state.livePlayerId = localData.livePlayerId || null;
+      state.currentBid = localData.currentBid || 0;
+      renderAll();
+
+      if (!db || firebaseConfig.apiKey === "YOUR_API_KEY") return;
+
+      const ref = db.ref("tournaments/" + state.tourneyCode + "/directPool");
+      ref.off();
+      ref.on("value", snap => {
+        const val = snap.val();
+        if (!val) return;
+        state.players = Object.values(val.players || {});
+        state.livePlayerId = val.livePlayerId || null;
+        state.currentBid = val.currentBid || 0;
+        saveLocalPool(state.tourneyCode, state);
+        renderAll();
+      });
+    }
+
+    function pushPool() {
+      saveLocalPool(state.tourneyCode, state);
+      if (!db || firebaseConfig.apiKey === "YOUR_API_KEY") return;
+      const playersObj = {};
+      state.players.forEach(p => { playersObj[p.id] = p; });
+      db.ref("tournaments/" + state.tourneyCode + "/directPool").set({
+        players: playersObj,
+        livePlayerId: state.livePlayerId,
+        currentBid: state.currentBid
+      });
+    }
+
+    document.getElementById("btnSubmitPlayer").addEventListener("click", async () => {
+      const code = (document.getElementById("regTourneyCode").value || "").trim().toUpperCase();
+      const name = document.getElementById("regName").value.trim();
+      const age = document.getElementById("regAge").value.trim();
+      const mobile = document.getElementById("regMobile").value.trim();
+      const role = document.getElementById("regRole").value;
+      const batArm = document.getElementById("regBatArm").value;
+      const bowlArm = document.getElementById("regBowlArm").value;
+      const size = document.getElementById("regSize").value;
+      const grade = document.getElementById("regGradeHint").value;
+      const notes = document.getElementById("regNotes").value.trim();
+      const photoFile = document.getElementById("regPhoto").files[0];
+
+      if (!code || !name || !age || !mobile) {
+        document.getElementById("regStatus").textContent = "Tournament Code, Name, Age aur Mobile zaroori hain.";
+        return;
+      }
+
+      subscribeTournament(code);
+      const photo = await compressPhoto(photoFile);
+      const basePrice = Number(document.getElementById("orgBasePrice").value) || 10000;
+
+      const player = {
+        id: "P_" + Date.now(),
+        name,
+        age,
+        mobile,
+        role,
+        batArm,
+        bowlArm,
+        size,
+        grade,
+        basePrice,
+        soldPrice: 0,
+        status: "AVAILABLE",
+        notes,
+        photo,
+        createdAt: new Date().toISOString()
+      };
+
+      state.players.push(player);
+      pushPool();
+
+      document.getElementById("regName").value = "";
+      document.getElementById("regAge").value = "";
+      document.getElementById("regMobile").value = "";
+      document.getElementById("regNotes").value = "";
+      document.getElementById("regPhoto").value = "";
+      document.getElementById("regStatus").textContent = "Registration complete! Aapki profile direct auction pool mein add ho gayi hai.";
+    });
+
+    document.getElementById("btnCopyShareLink").addEventListener("click", () => {
+      const code = (document.getElementById("regTourneyCode").value || "SPL2026").trim().toUpperCase();
+      const baseUrl = window.location.href.split("?")[0];
+      const shareUrl = `${baseUrl}?t=${encodeURIComponent(code)}`;
+      navigator.clipboard?.writeText(shareUrl);
+      document.getElementById("regStatus").textContent = "Share Link: " + shareUrl;
+    });
+
+    document.getElementById("btnLoadTourney").addEventListener("click", () => {
+      const code = (document.getElementById("orgTourneyCode").value || "").trim().toUpperCase();
+      subscribeTournament(code);
+      document.getElementById("orgStatus").textContent = "Loaded tournament: " + state.tourneyCode;
+    });
+
+    function deletePlayer(id) {
+      if (!confirm("Kya is player ko pool se delete karna hai?")) return;
+      state.players = state.players.filter(p => p.id !== id);
+      if (state.livePlayerId === id) state.livePlayerId = null;
+      pushPool();
+    }
+
+    function putOnBid(id) {
+      const p = state.players.find(x => x.id === id);
+      if (!p) return;
+      state.livePlayerId = id;
+      state.currentBid = Number(p.basePrice) || 10000;
+      pushPool();
+      document.querySelector('[data-tab="tab-auction"]').click();
+    }
+
+    function bumpBid(inc) {
+      state.currentBid = (Number(state.currentBid) || 0) + inc;
+      pushPool();
+    }
+
+    function markSold() {
+      const p = state.players.find(x => x.id === state.livePlayerId);
+      if (!p) return;
+      p.status = "SOLD";
+      p.soldPrice = state.currentBid;
+      state.livePlayerId = null;
+      pushPool();
+    }
+
+    function renderCard(p, showManageActions) {
+      const imgSrc = p.photo || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%231e293b'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' fill='%2394a3b8' font-size='20'>CR</text></svg>";
+      const actions = showManageActions
+        ? `<div class="btn-row">
+            <button onclick="putOnBid('${p.id}')">Put On Bid</button>
+            <button class="danger" onclick="deletePlayer('${p.id}')">Delete</button>
+          </div>`
+        : "";
+      return `
+        <div class="player-card">
+          <img class="dp" src="${imgSrc}" alt="${p.name}" />
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:15px;">${p.name} <span class="badge">Age ${p.age}</span></div>
+            <div class="meta">
+              Mobile: ${p.mobile} • Role: ${p.role}<br/>
+              Bat: ${p.batArm} • Bowl: ${p.bowlArm} • Size: ${p.size}
+              ${p.notes ? `<br/>Note: ${p.notes}` : ""}
+            </div>
+            <div>
+              <span class="pill">Grade ${p.grade}</span>
+              <span class="pill">Base ₹${Number(p.basePrice).toLocaleString("en-IN")}</span>
+              <span class="pill">${p.status}${p.soldPrice ? " ₹" + Number(p.soldPrice).toLocaleString("en-IN") : ""}</span>
+            </div>
+            ${actions}
+          </div>
+        </div>`;
+    }
+
+    function renderAll() {
+      document.getElementById("poolCount").textContent = state.players.length;
+      document.getElementById("poolList").innerHTML = state.players.length
+        ? state.players.map(p => renderCard(p, true)).join("")
+        : '<div class="meta">Abhi koi player registered nahi hai.</div>';
+      document.getElementById("directoryList").innerHTML = state.players.length
+        ? state.players.map(p => renderCard(p, false)).join("")
+        : '<div class="meta">Directory khali hai.</div>';
+
+      const liveP = state.players.find(p => p.id === state.livePlayerId);
+      if (liveP) {
+        document.getElementById("liveStage").innerHTML = `
+          ${renderCard(liveP, false)}
+          <div style="margin-top:12px;font-size:18px;font-weight:800;color:#34d399;">
+            Current Bid: ₹${Number(state.currentBid).toLocaleString("en-IN")}
+          </div>
+          <div class="btn-row">
+            <button class="ghost" onclick="bumpBid(2000)">+₹2,000</button>
+            <button class="ghost" onclick="bumpBid(5000)">+₹5,000</button>
+            <button class="ghost" onclick="bumpBid(10000)">+₹10,000</button>
+            <button class="green" onclick="markSold()">Mark SOLD</button>
+          </div>`;
+      } else {
+        document.getElementById("liveStage").innerHTML = '<div class="meta">Koi player abhi live bid par nahi hai.</div>';
+      }
+    }
+
+    document.getElementById("btnExportCSV").addEventListener("click", () => {
+      const rows = [
+        ["Name", "Age", "Mobile", "Role", "Batting Arm", "Bowling Arm", "Uniform Size", "Grade", "Base Price", "Sold Price", "Status", "Notes"]
+      ];
+      state.players.forEach(p => {
+        rows.push([p.name, p.age, p.mobile, p.role, p.batArm, p.bowlArm, p.size, p.grade, p.basePrice, p.soldPrice || 0, p.status, p.notes || ""]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${state.tourneyCode}_players.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    subscribeTournament(state.tourneyCode);
+  </script>
+</body>
+</html>
