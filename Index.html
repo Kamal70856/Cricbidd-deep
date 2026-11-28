@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CricBidd — Live Cricket Auction</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card2: #1e293b;
+      --accent: #10b981;
+      --accent2: #3b82f6;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 70px; }
+    h1, h2, h3 { margin-bottom: 10px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; background: var(--card); padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .brand { font-size: 1.2rem; font-weight: 800; color: var(--accent); letter-spacing: 0.5px; }
+    .badge { background: var(--card2); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; color: var(--muted); border: 1px solid var(--border); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; min-width: 110px; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 14px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; align-items: center; }
+    input, select, button {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-size: 0.95rem;
+    }
+    input, select { flex: 1; min-width: 130px; }
+    button { cursor: pointer; font-weight: 700; transition: 0.15s; }
+    button:active { transform: scale(0.98); }
+    .btn-green { background: var(--accent); color: #052e16; border: none; }
+    .btn-blue { background: var(--accent2); color: #fff; border: none; }
+    .btn-warn { background: var(--warn); color: #1f1300; border: none; }
+    .btn-red { background: var(--danger); color: #fff; border: none; }
+    .grid-teams {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;
+    }
+    .team-box {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .team-name { font-weight: 700; font-size: 0.98rem; color: #fff; }
+    .purse { color: var(--accent); font-weight: 700; margin-top: 4px; font-size: 0.92rem; }
+    .small { font-size: 0.8rem; color: var(--muted); }
+    .live-stage {
+      text-align: center; padding: 20px; border-radius: 14px;
+      background: linear-gradient(145deg, #111827, #0f172a); border: 1px solid var(--accent);
+    }
+    .big-price { font-size: 2.2rem; font-weight: 900; color: var(--accent); margin: 10px 0; }
+    .timer-box { font-size: 1.5rem; font-weight: 800; color: var(--warn); margin: 8px 0; }
+    .bid-big-btn {
+      width: 100%; padding: 16px; font-size: 1.2rem; border-radius: 12px;
+      background: var(--accent); color: #052e16; border: none; margin-top: 10px;
+    }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .status-sold { color: var(--accent); font-weight: 700; }
+    .status-unsold { color: var(--danger); font-weight: 700; }
+    .status-open { color: var(--warn); font-weight: 700; }
+    label.lbl { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    .field { flex: 1; min-width: 140px; }
+    .squad-list { margin-top: 6px; padding-left: 16px; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div>
+      <div class="brand">🏏 CRICBIDD AUCTION</div>
+      <div class="small" id="activeTourneyLabel">Tournament: Koi active nahi</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input id="tourneyCodeInput" placeholder="Tournament Code (e.g. T101)" style="max-width:170px;" />
+      <button class="btn-blue" onclick="loadTournament()">Load</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('super', this)">1. Super Admin</button>
+    <button class="tab-btn" onclick="switchTab('auctioneer', this)">2. Auctioneer</button>
+    <button class="tab-btn" onclick="switchTab('captain', this)">3. Captain Bid</button>
+    <button class="tab-btn" onclick="switchTab('live', this)">4. Live & Results</button>
+  </div>
+
+  <!-- 1. SUPER ADMIN PANEL -->
+  <div id="super" class="panel active">
+    <div class="card">
+      <h3>Naya Tournament Banayein / Activate Karein</h3>
+      <div class="row">
+        <div class="field">
+          <label class="lbl">Tournament Code</label>
+          <input id="newTCode" placeholder="e.g. KNL2026" />
+        </div>
+        <div class="field">
+          <label class="lbl">Tournament Name</label>
+          <input id="newTName" placeholder="Tournament Name" />
+        </div>
+        <div class="field">
+          <label class="lbl">Default Purse (₹)</label>
+          <input id="newTPurse" type="number" value="500000" />
+        </div>
+        <div class="field">
+          <label class="lbl">Bid Increment (₹)</label>
+          <input id="newTInc" type="number" value="10000" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label class="lbl">Min Players / Team</label>
+          <input id="newTMinP" type="number" value="5" />
+        </div>
+        <div class="field">
+          <label class="lbl">Max Players / Team</label>
+          <input id="newTMaxP" type="number" value="12" />
+        </div>
+        <div class="field">
+          <label class="lbl">Status</label>
+          <select id="newTActive">
+            <option value="true">ACTIVE (Paid)</option>
+            <option value="false">LOCKED (Pending Payment)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn-green" onclick="createTournament()">Create / Save Tournament</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Sabhi Tournaments</h3>
+      <div id="tourneyList">Loading...</div>
+    </div>
+  </div>
+
+  <!-- 2. AUCTIONEER SETUP & LIVE PANEL -->
+  <div id="auctioneer" class="panel">
+    <div class="card">
+      <h3>Rules & Sabhi Teams Ka Purse</h3>
+      <div class="row">
+        <div class="field">
+          <label class="lbl">Min Players / Team</label>
+          <input id="ruleMinPlayers" type="number" value="5" />
+        </div>
+        <div class="field">
+          <label class="lbl">Max Players / Team</label>
+          <input id="ruleMaxPlayers" type="number" value="12" />
+        </div>
+        <div class="field">
+          <label class="lbl">Bid Increment (₹)</label>
+          <input id="ruleIncrement" type="number" value="10000" />
+        </div>
+        <div class="field" style="align-self:flex-end;">
+          <button class="btn-blue" style="width:100%;" onclick="saveAuctionRules()">Save Rules</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label class="lbl">Naya Purse Value (Sabhi Teams Ke Liye)</label>
+          <input id="bulkPurseInput" type="number" value="500000" />
+        </div>
+        <div class="field" style="align-self:flex-end;">
+          <button class="btn-warn" style="width:100%;" onclick="applyPurseToAllTeams()">Sabhi Teams Ka Purse Set Karein</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Teams Kam / Zyada Karein</h3>
+      <div class="row">
+        <input id="customTeamCount" type="number" value="16" min="1" max="64" style="max-width:120px;" />
+        <input id="defaultGenPurse" type="number" value="500000" style="max-width:170px;" />
+        <button class="btn-blue" onclick="generateCustomTeams()">Generate X Teams</button>
+      </div>
+      <div class="row">
+        <input id="addTeamName" placeholder="Nayi Team Ka Naam" />
+        <input id="addTeamPurse" type="number" value="500000" style="max-width:170px;" />
+        <button class="btn-green" onclick="addSingleTeam()">+ Add Team</button>
+      </div>
+      <div id="auctioneerTeams" class="grid-teams" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Player Add Karein</h3>
+      <div class="row">
+        <input id="playerName" placeholder="Player Name" />
+        <select id="playerRole">
+          <option value="All-Rounder">All-Rounder</option>
+          <option value="Batsman">Batsman</option>
+          <option value="Bowler">Bowler</option>
+          <option value="Wicketkeeper">Wicketkeeper</option>
+        </select>
+        <select id="playerGrade">
+          <option value="Grade A">Grade A</option>
+          <option value="Grade B">Grade B</option>
+          <option value="Grade C">Grade C</option>
+          <option value="Grade D">Grade D</option>
+          <option value="Grade E">Grade E</option>
+        </select>
+        <input id="playerBase" type="number" value="20000" placeholder="Base Price (₹)" />
+        <button class="btn-green" onclick="addPlayer()">Add Player</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0;">Players Queue & Controls</h3>
+        <div style="display:flex; gap:6px;">
+          <select id="playerFilter" onchange="renderAll()" style="min-width:120px; padding:6px 8px;">
+            <option value="ALL">All Players</option>
+            <option value="PENDING">Pending</option>
+            <option value="UNSOLD">Unsold</option>
+            <option value="SOLD">Sold</option>
+          </select>
+          <button class="btn-blue" style="padding:6px 10px;" onclick="exportResultsCSV()">Export CSV</button>
+        </div>
+      </div>
+      <div id="playerList"></div>
+      <hr style="border-color:var(--border); margin:12px 0;" />
+      <div class="row">
+        <button class="btn-warn" onclick="startTimer10()">10s Timer Start</button>
+        <button class="btn-green" onclick="markSold()">SOLD</button>
+        <button class="btn-red" onclick="markUnsold()">UNSOLD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. CAPTAIN BID PANEL -->
+  <div id="captain" class="panel">
+    <div class="card">
+      <h3>Apni Team Chunein</h3>
+      <div class="row">
+        <select id="captainTeamSelect" onchange="renderCaptainView()">
+          <option value="">-- Team Select Karein --</option>
+        </select>
+      </div>
+      <div id="captainStats" class="small">Pehle Tournament Code Load karein aur apni team chunein.</div>
+    </div>
+
+    <div class="live-stage">
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <span class="badge" id="capPlayerGrade">GRADE</span>
+        <span class="badge" id="capPlayerRole">ROLE</span>
+      </div>
+      <h2 id="capPlayerName" style="margin-top:8px;">Koi Player Bid Par Nahi Hai</h2>
+      <div class="big-price" id="capCurrentBid">₹0</div>
+      <div class="small" id="capLeadingTeam">Leading Team: -</div>
+      <div class="timer-box" id="capTimer">Timer: --s</div>
+      <button class="bid-big-btn" id="placeBidBtn" onclick="placeBid()">PLACE BID</button>
+    </div>
+  </div>
+
+  <!-- 4. LIVE VIEW & RESULTS -->
+  <div id="live" class="panel">
+    <div class="live-stage" style="margin-bottom:14px;">
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <span class="badge" id="liveBadge">WAITING</span>
+        <span class="badge" id="livePlayerGrade">-</span>
+        <span class="badge" id="livePlayerRole">-</span>
+      </div>
+      <h2 id="livePlayerName" style="margin-top:10px; font-size:1.8rem;">Waiting for Player...</h2>
+      <div class="big-price" id="liveCurrentBid">₹0</div>
+      <div style="font-size:1.1rem; font-weight:700;" id="liveLeadingTeam">Leading: -</div>
+      <div class="timer-box" id="liveTimer">--s</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0;">Teams Purse & Squads</h3>
+        <button class="btn-blue" style="padding:6px 12px;" onclick="exportResultsCSV()">Download CSV</button>
+      </div>
+      <div id="liveTeamsGrid" class="grid-teams" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUgUZiyuqzE8WjsJskPqmcgbNeShxuM04",
+      authDomain: "cricbidd-deep.firebaseapp.com",
+      databaseURL: "https://cricbidd-deep-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "cricbidd-deep",
+      storageBucket: "cricbidd-deep.firebasestorage.app",
+      messagingSenderId: "972707095127",
+      appId: "1:972707095127:web:25bc6558c7814399cc7912",
+      measurementId: "G-PDBVJ6GL9Q"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentCode = "";
+    let currentData = null;
+
+    function fmtINR(n) {
+      return "₹" + Number(n || 0).toLocaleString("en-IN");
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    function createTournament() {
+      const code = document.getElementById("newTCode").value.trim().toUpperCase();
+      const name = document.getElementById("newTName").value.trim();
+      const purse = Number(document.getElementById("newTPurse").value) || 500000;
+      const inc = Number(document.getElementById("newTInc").value) || 10000;
+      const minPlayers = Number(document.getElementById("newTMinP").value) || 1;
+      const maxPlayers = Number(document.getElementById("newTMaxP").value) || 15;
+      const active = document.getElementById("newTActive").value === "true";
+
+      if (!code || !name) return alert("Tournament Code aur Name daalein.");
+
+      db.ref("tournaments/" + code).update({
+        code, name, purse, increment: inc, minPlayers, maxPlayers, active
+      }).then(() => {
+        alert("Tournament save ho gaya: " + code);
+        document.getElementById("tourneyCodeInput").value = code;
+        loadTournament();
+      });
+    }
+
+    db.ref("tournaments").on("value", snap => {
+      const listEl = document.getElementById("tourneyList");
+      const val = snap.val();
+      if (!val) {
+        listEl.innerHTML = "<p class='small'>Abhi koi tournament nahi hai.</p>";
+        return;
+      }
+      listEl.innerHTML = Object.values(val).map(t => `
+        <div class="list-item">
+          <div>
+            <strong>${t.name}</strong> <span class="badge">${t.code}</span><br/>
+            <span class="small">Purse: ${fmtINR(t.purse)} | Players: ${t.minPlayers || 1}-${t.maxPlayers || 15} | Inc: ${fmtINR(t.increment)}</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="${t.active ? 'status-sold' : 'status-unsold'}">${t.active ? 'ACTIVE' : 'LOCKED'}</span>
+            <button class="btn-blue" onclick="toggleActive('${t.code}', ${!t.active})">${t.active ? 'Lock' : 'Unlock'}</button>
+            <button class="btn-green" onclick="quickLoad('${t.code}')">Open</button>
+          </div>
+        </div>
+      `).join("");
+    });
+
+    function toggleActive(code, nextState) {
+      db.ref("tournaments/" + code).update({ active: nextState });
+    }
+
+    function quickLoad(code) {
+      document.getElementById("tourneyCodeInput").value = code;
+      loadTournament();
+    }
+
+    function loadTournament() {
+      const code = document.getElementById("tourneyCodeInput").value.trim().toUpperCase();
+      if (!code) return alert("Code daalein.");
+
+      if (currentCode) db.ref("tournaments/" + currentCode).off();
+      currentCode = code;
+
+      db.ref("tournaments/" + code).on("value", snap => {
+        const data = snap.val();
+        if (!data) {
+          document.getElementById("activeTourneyLabel").innerText = "Tournament nahi mila: " + code;
+          return;
+        }
+        if (!data.active) {
+          document.getElementById("activeTourneyLabel").innerText = `Tournament ${data.name} (${code}) LOCKED hai`;
+          alert("Ye tournament abhi LOCKED hai. Super Admin se ACTIVE karein.");
+          return;
+        }
+        currentData = data;
+        document.getElementById("activeTourneyLabel").innerText =
+          `Active: ${data.name} (${data.code}) | Players Limit: ${data.minPlayers || 1}-${data.maxPlayers || 15}`;
+
+        if (document.activeElement.id !== "ruleMinPlayers") document.getElementById("ruleMinPlayers").value = data.minPlayers || 1;
+        if (document.activeElement.id !== "ruleMaxPlayers") document.getElementById("ruleMaxPlayers").value = data.maxPlayers || 15;
+        if (document.activeElement.id !== "ruleIncrement") document.getElementById("ruleIncrement").value = data.increment || 10000;
+        renderAll();
+      });
+    }
+
+    function saveAuctionRules() {
+      if (!currentCode || !currentData) return alert("Pehle Tournament Load karein.");
+      const minPlayers = Math.max(1, Number(document.getElementById("ruleMinPlayers").value) || 1);
+      const maxPlayers = Math.max(minPlayers, Number(document.getElementById("ruleMaxPlayers").value) || 15);
+      const increment = Math.max(1, Number(document.getElementById("ruleIncrement").value) || 10000);
+      db.ref("tournaments/" + currentCode).update({ minPlayers, maxPlayers, increment })
+        .then(() => alert("Auction rules save ho gaye!"));
+    }
+
+    function generateCustomTeams() {
+      if (!currentCode || !currentData) return alert("Pehle Tournament Load karein.");
+      const count = Math.max(1, Math.min(64, Number(document.getElementById("customTeamCount").value) || 16));
+      const purseVal = Math.max(0, Number(document.getElementById("defaultGenPurse").value) || 0);
+      const teams = {};
+      for (let i = 1; i <= count; i++) {
+        const tid = "T_" + i + "_" + Date.now().toString().slice(-3);
+        teams[tid] = { id: tid, name: "Team " + i, purseLeft: purseVal, players: [] };
+      }
+      db.ref("tournaments/" + currentCode + "/teams").set(teams);
+    }
+
+    function addSingleTeam() {
+      if (!currentCode || !currentData) return alert("Pehle Tournament Load karein.");
+      const name = document.getElementById("addTeamName").value.trim();
+      const purseVal = Math.max(0, Number(document.getElementById("addTeamPurse").value) || 0);
+      if (!name) return alert("Nayi team ka naam likhein.");
+      const tid = "T_" + Date.now();
+      db.ref("tournaments/" + currentCode + "/teams/" + tid).set({ id: tid, name, purseLeft: purseVal, players: [] });
+      document.getElementById("addTeamName").value = "";
+    }
+
+    function saveTeamEdit(tid) {
+      if (!currentCode) return;
+      const nameEl = document.getElementById("tname_" + tid);
+      const purseEl = document.getElementById("tpurse_" + tid);
+      const newName = (nameEl?.value || "").trim() || tid;
+      const newPurse = Math.max(0, Number(purseEl?.value) || 0);
+      db.ref("tournaments/" + currentCode + "/teams/" + tid).update({ name: newName, purseLeft: newPurse })
+        .then(() => alert("Team update ho gayi: " + newName));
+    }
+
+    function applyPurseToAllTeams() {
+      if (!currentCode || !currentData?.teams) return alert("Pehle teams load/create karein.");
+      const newPurse = Math.max(0, Number(document.getElementById("bulkPurseInput").value) || 0);
+      const updates = {};
+      Object.keys(currentData.teams).forEach(tid => {
+        updates[`tournaments/${currentCode}/teams/${tid}/purseLeft`] = newPurse;
+      });
+      db.ref().update(updates).then(() => alert("Sabhi teams ka purse " + fmtINR(newPurse) + " set ho gaya!"));
+    }
+
+    function removeTeam(tid) {
+      if (!currentCode) return;
+      if (!confirm("Kya aap is team ko hatana chahte hain?")) return;
+      db.ref("tournaments/" + currentCode + "/teams/" + tid).remove();
+    }
+
+    function addPlayer() {
+      if (!currentCode || !currentData) return alert("Pehle Tournament Load karein.");
+      const name = document.getElementById("playerName").value.trim();
+      const role = document.getElementById("playerRole").value;
+      const grade = document.getElementById("playerGrade").value;
+      const basePrice = Number(document.getElementById("playerBase").value) || 10000;
+      if (!name) return alert("Player ka naam likhein.");
+      const pid = "P_" + Date.now();
+      db.ref("tournaments/" + currentCode + "/players/" + pid).set({
+        id: pid, name, role, grade, basePrice, status: "PENDING", soldTo: "", soldPrice: 0
+      });
+      document.getElementById("playerName").value = "";
+    }
+
+    function putOnBid(pid) {
+      const p = currentData.players?.[pid];
+      if (!p || !currentCode) return;
+      db.ref("tournaments/" + currentCode + "/live").set({
+        playerId: pid,
+        playerName: p.name,
+        role: p.role || "All-Rounder",
+        grade: p.grade,
+        currentBid: p.basePrice,
+        leadingTeamId: "",
+        leadingTeamName: "No Bids Yet",
+        timerEnd: 0,
+        state: "BIDDING"
+      });
+    }
+
+    function startTimer10() {
+      if (!currentCode || !currentData?.live) return;
+      db.ref("tournaments/" + currentCode + "/live").update({ timerEnd: Date.now() + 10000 });
+    }
+
+    function markSold() {
+      if (!currentCode || !currentData?.live) return;
+      const live = currentData.live;
+      if (!live.leadingTeamId) return alert("Koi bid nahi lagayi hai. UNSOLD karein.");
+
+      const tid = live.leadingTeamId;
+      const team = currentData.teams?.[tid];
+      const finalPrice = Number(live.currentBid) || 0;
+      const newPurse = Math.max(0, (team?.purseLeft || 0) - finalPrice);
+      const squad = Array.isArray(team?.players) ? team.players : [];
+      squad.push({ name: live.playerName, role: live.role || "", grade: live.grade, price: finalPrice });
+
+      const updates = {};
+      updates[`tournaments/${currentCode}/teams/${tid}/purseLeft`] = newPurse;
+      updates[`tournaments/${currentCode}/teams/${tid}/players`] = squad;
+      updates[`tournaments/${currentCode}/players/${live.playerId}/status`] = "SOLD";
+      updates[`tournaments/${currentCode}/players/${live.playerId}/soldTo`] = team?.name || tid;
+      updates[`tournaments/${currentCode}/players/${live.playerId}/soldPrice`] = finalPrice;
+      updates[`tournaments/${currentCode}/live/state`] = "SOLD";
+      updates[`tournaments/${currentCode}/live/timerEnd`] = 0;
+
+      db.ref().update(updates);
+    }
+
+    function markUnsold() {
+      if (!currentCode || !currentData?.live) return;
+      const live = currentData.live;
+      const updates = {};
+      updates[`tournaments/${currentCode}/players/${live.playerId}/status`] = "UNSOLD";
+      updates[`tournaments/${currentCode}/players/${live.playerId}/soldTo`] = "";
+      updates[`tournaments/${currentCode}/players/${live.playerId}/soldPrice`] = 0;
+      updates[`tournaments/${currentCode}/live/state`] = "UNSOLD";
+      updates[`tournaments/${currentCode}/live/timerEnd`] = 0;
+      db.ref().update(updates);
+    }
+
+    function placeBid() {
+      if (!currentCode || !currentData?.live) return alert("Koi live bid active nahi hai.");
+      const live = currentData.live;
+      if (live.state !== "BIDDING") return alert("Is player ki bidding band ho chuki hai.");
+
+      const tid = document.getElementById("captainTeamSelect").value;
+      if (!tid) return alert("Pehle apni team chunein.");
+
+      const team = currentData.teams?.[tid];
+      if (!team) return;
+
+      const maxP = Number(currentData.maxPlayers) || 15;
+      const squadCount = (team.players || []).length;
+      if (squadCount >= maxP) return alert(`Aapki team ke maximum (${maxP}) players poore ho chuke hain!`);
+
+      const inc = Number(currentData.increment) || 10000;
+      const nextBid = live.leadingTeamId ? (Number(live.currentBid) + inc) : Number(live.currentBid);
+
+      if ((team.purseLeft || 0) < nextBid) return alert("Aapka bacha hua purse is bid ke liye kam hai!");
+      if (live.leadingTeamId === tid) return alert("Aapki team pehle se leading bid par hai.");
+
+      db.ref("tournaments/" + currentCode + "/live").update({
+        currentBid: nextBid,
+        leadingTeamId: tid,
+        leadingTeamName: team.name,
+        timerEnd: Date.now() + 10000
+      });
+    }
+
+    function exportResultsCSV() {
+      if (!currentData) return alert("Pehle tournament load karein.");
+      const rows = [["Team Name", "Purse Left", "Player Name", "Role", "Grade", "Sold Price"]];
+      Object.values(currentData.teams || {}).forEach(t => {
+        const sq = t.players || [];
+        if (sq.length === 0) {
+          rows.push([t.name, t.purseLeft || 0, "-", "-", "-", 0]);
+        } else {
+          sq.forEach(p => rows.push([t.name, t.purseLeft || 0, p.name, p.role || "", p.grade || "", p.price || 0]));
+        }
+      });
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${currentCode || "auction"}_results.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      if (!currentData) return;
+      const teamsArr = Object.values(currentData.teams || {});
+      const minP = Number(currentData.minPlayers) || 1;
+      const maxP = Number(currentData.maxPlayers) || 15;
+      const activeId = document.activeElement?.id || "";
+
+      document.getElementById("auctioneerTeams").innerHTML = teamsArr.map(t => {
+        const count = (t.players || []).length;
+        return `
+          <div class="team-box">
+            <label class="lbl">Team Name</label>
+            <input id="tname_${t.id}" value="${t.name}" style="width:100%; margin-bottom:6px;" />
+            <label class="lbl">Purse (₹)</label>
+            <input id="tpurse_${t.id}" type="number" value="${t.purseLeft}" style="width:100%; margin-bottom:6px;" />
+            <div class="small">Players: ${count} (Min ${minP} / Max ${maxP})</div>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button class="btn-blue" style="flex:1;" onclick="saveTeamEdit('${t.id}')">Save</button>
+              <button class="btn-red" onclick="removeTeam('${t.id}')">Del</button>
+            </div>
+          </div>
+        `;
+      }).join("") || "<p class='small'>Teams generate ya add karein.</p>";
+
+      if (activeId.startsWith("tname_") || activeId.startsWith("tpurse_")) {
+        const el = document.getElementById(activeId);
+        if (el) el.focus();
+      }
+
+      const filterVal = document.getElementById("playerFilter")?.value || "ALL";
+      const playersArr = Object.values(currentData.players || {}).filter(p => filterVal === "ALL" || p.status === filterVal);
+
+      document.getElementById("playerList").innerHTML = playersArr.map(p => `
+        <div class="list-item">
+          <div>
+            <strong>${p.name}</strong> <span class="badge">${p.grade}</span> <span class="badge">${p.role || "All-Rounder"}</span><br/>
+            <span class="small">Base: ${fmtINR(p.basePrice)} ${p.soldTo ? `| Sold to ${p.soldTo} (${fmtINR(p.soldPrice)})` : ""}</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="${p.status === 'SOLD' ? 'status-sold' : p.status === 'UNSOLD' ? 'status-unsold' : 'status-open'}">${p.status}</span>
+            <button class="btn-warn" onclick="putOnBid('${p.id}')">${p.status === 'UNSOLD' ? 'Re-Bid' : 'On Bid'}</button>
+          </div>
+        </div>
+      `).join("") || "<p class='small'>Is filter mein koi player nahi hai.</p>";
+
+      const capSel = document.getElementById("captainTeamSelect");
+      const prevCap = capSel.value;
+      capSel.innerHTML = `<option value="">-- Team Select Karein --</option>` + teamsArr.map(t =>
+        `<option value="${t.id}">${t.name} (${fmtINR(t.purseLeft)} | ${(t.players || []).length}/${maxP})</option>`
+      ).join("");
+      if (prevCap) capSel.value = prevCap;
+
+      renderCaptainView();
+      renderLiveView();
+    }
+
+    function renderCaptainView() {
+      const tid = document.getElementById("captainTeamSelect").value;
+      const team = currentData?.teams?.[tid];
+      const minP = Number(currentData?.minPlayers) || 1;
+      const maxP = Number(currentData?.maxPlayers) || 15;
+      const count = (team?.players || []).length;
+
+      document.getElementById("captainStats").innerText = team
+        ? `Team: ${team.name} | Purse: ${fmtINR(team.purseLeft)} | Players: ${count} (Min: ${minP}, Max: ${maxP})`
+        : "Apni team select karein.";
+
+      const live = currentData?.live;
+      const inc = Number(currentData?.increment) || 10000;
+      document.getElementById("capPlayerGrade").innerText = live?.grade || "GRADE";
+      document.getElementById("capPlayerRole").innerText = live?.role || "ROLE";
+      document.getElementById("capPlayerName").innerText = live?.playerName || "Koi Player Bid Par Nahi Hai";
+      document.getElementById("capCurrentBid").innerText = fmtINR(live?.currentBid || 0);
+      document.getElementById("capLeadingTeam").innerText = `Leading Team: ${live?.leadingTeamName || "-"} (${live?.state || "IDLE"})`;
+
+      const nextBid = live?.leadingTeamId ? (Number(live.currentBid) + inc) : Number(live?.currentBid || 0);
+      document.getElementById("placeBidBtn").innerText = `PLACE BID (${fmtINR(nextBid)})`;
+    }
+
+    function renderLiveView() {
+      const live = currentData?.live;
+      const minP = Number(currentData?.minPlayers) || 1;
+      const maxP = Number(currentData?.maxPlayers) || 15;
+
+      document.getElementById("liveBadge").innerText = live?.state || "WAITING";
+      document.getElementById("livePlayerName").innerText = live?.playerName || "Waiting for Player...";
+      document.getElementById("livePlayerGrade").innerText = live?.grade || "-";
+      document.getElementById("livePlayerRole").innerText = live?.role || "-";
+      document.getElementById("liveCurrentBid").innerText = fmtINR(live?.currentBid || 0);
+      document.getElementById("liveLeadingTeam").innerText = `Leading: ${live?.leadingTeamName || "-"}`;
+
+      const teamsArr = Object.values(currentData?.teams || {});
+      document.getElementById("liveTeamsGrid").innerHTML = teamsArr.map(t => {
+        const sq = t.players || [];
+        const sqHtml = sq.length
+          ? `<ul class="squad-list">${sq.map(p => `<li>${p.name} (${fmtINR(p.price)})</li>`).join("")}</ul>`
+          : `<div class="small" style="margin-top:4px;">Squad khali</div>`;
+        return `
+          <div class="team-box">
+            <div class="team-name">${t.name}</div>
+            <div class="purse">${fmtINR(t.purseLeft)}</div>
+            <div class="small">Players: ${sq.length} (Min ${minP} / Max ${maxP})</div>
+            ${sqHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    setInterval(() => {
+      const end = currentData?.live?.timerEnd || 0;
+      if (!end || currentData?.live?.state !== "BIDDING") {
+        document.getElementById("capTimer").innerText = "Timer: --s";
+        document.getElementById("liveTimer").innerText = "--s";
+        return;
+      }
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      document.getElementById("capTimer").innerText = `Timer: ${left}s`;
+      document.getElementById("liveTimer").innerText = `${left}s`;
+    }, 250);
+  </script>
+</body>
+</html>
