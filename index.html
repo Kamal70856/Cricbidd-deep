@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CRICBIDD - Live Cricket Player Auction</title>
+<style>
+  :root {
+    --bg-dark: #06142e;
+    --bg-card: #0c234b;
+    --bg-card-light: #133163;
+    --gold: #f5b700;
+    --gold-hover: #ffca28;
+    --green: #16a34a;
+    --red: #dc2626;
+    --blue-accent: #2563eb;
+    --text-main: #ffffff;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg-dark); color: var(--text-main); padding-bottom: 75px; min-height: 100vh; }
+
+  /* Header */
+  .top-bar {
+    background: #040d1f;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1e3a6e;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    background: var(--gold); color: #000; font-weight: 900;
+    padding: 5px 9px; border-radius: 6px; font-size: 14px; letter-spacing: 0.5px;
+  }
+  .tourney-title { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+  .role-badge {
+    font-size: 11px; padding: 4px 8px; border-radius: 12px;
+    background: #1e3a6e; color: var(--gold); font-weight: 700;
+  }
+
+  /* Banner */
+  .status-banner {
+    background: linear-gradient(135deg, #0b1f44, #071530);
+    margin: 12px; padding: 14px; border-radius: 12px;
+    border: 1px solid #1d3b70; text-align: center;
+  }
+  .status-banner h4 { font-size: 12px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 6px; }
+  .status-box {
+    border: 1.5px solid var(--gold); border-radius: 8px; padding: 8px;
+    color: var(--gold); font-weight: 800; font-size: 16px;
+  }
+
+  /* Top Tabs */
+  .top-tabs {
+    display: flex; background: #040d1f; margin: 0 12px 12px;
+    border-radius: 25px; padding: 4px; border: 1px solid #1e3a6e;
+  }
+  .top-tab {
+    flex: 1; text-align: center; padding: 8px 5px; font-size: 12px;
+    font-weight: 700; border-radius: 20px; cursor: pointer; color: var(--text-muted);
+    transition: 0.2s;
+  }
+  .top-tab.active { background: var(--gold); color: #000; }
+
+  /* Stats Pills */
+  .stats-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px 12px; gap: 6px; flex-wrap: wrap;
+  }
+  .pill {
+    padding: 5px 10px; border-radius: 15px; font-size: 11px; font-weight: 800;
+    cursor: pointer; border: none; color: #fff;
+  }
+  .pill-sold { background: var(--green); }
+  .pill-unsold { background: var(--red); }
+  .pill-avl { background: #eab308; color: #000; }
+  .sort-select {
+    background: #0c234b; color: #fff; border: 1px solid #284b8a;
+    padding: 4px 8px; border-radius: 8px; font-size: 11px;
+  }
+
+  /* Container */
+  .container { padding: 0 12px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Team Card */
+  .team-card {
+    background: linear-gradient(90deg, #0c244e, #12336b);
+    border: 1px solid #1e4282; border-radius: 12px;
+    padding: 12px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .team-left { display: flex; align-items: center; gap: 12px; }
+  .team-shield {
+    width: 48px; height: 52px; background: #1d4ed8;
+    border: 2px solid #93c5fd; border-radius: 8px 8px 24px 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 13px; text-align: center; color: #fff;
+    overflow: hidden;
+  }
+  .team-info h3 { font-size: 14px; font-weight: 800; text-transform: uppercase; margin-bottom: 3px; }
+  .team-count { color: var(--gold); font-weight: 800; font-size: 13px; }
+  .team-max { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+  .team-max span { font-weight: 800; color: #fff; font-size: 14px; }
+  .team-right { text-align: right; }
+  .team-purse { color: var(--gold); font-size: 17px; font-weight: 900; }
+  .team-res { font-size: 12px; color: #4ade80; font-weight: 700; margin-top: 4px; }
+
+  /* Live Auction Stage */
+  .auction-stage {
+    background: linear-gradient(180deg, #0e2959, #071530);
+    border: 2px solid var(--gold); border-radius: 16px;
+    padding: 15px; text-align: center; margin-bottom: 15px;
+    position: relative;
+  }
+  .timer-circle {
+    width: 68px; height: 68px; border-radius: 50%;
+    border: 4px solid var(--gold); margin: 0 auto 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #040d1f; box-shadow: 0 0 15px rgba(245, 183, 0, 0.4);
+  }
+  .timer-num { font-size: 24px; font-weight: 900; color: var(--gold); line-height: 1; }
+  .timer-lbl { font-size: 9px; color: #94a3b8; }
+  .player-dp {
+    width: 95px; height: 95px; border-radius: 50%; object-fit: cover;
+    border: 3px solid #fff; margin: 5px auto 10px; background: #1e3a6e;
+  }
+  .player-name { font-size: 20px; font-weight: 900; text-transform: uppercase; color: #fff; }
+  .player-meta { font-size: 12px; color: #93c5fd; margin: 4px 0 12px; font-weight: 600; }
+  .bid-box {
+    background: #040d1f; border-radius: 10px; padding: 10px;
+    border: 1px solid #1e3a6e; margin-bottom: 12px;
+  }
+  .current-bid-amt { font-size: 26px; font-weight: 900; color: #4ade80; }
+  .current-bidder { font-size: 13px; color: var(--gold); font-weight: 700; margin-top: 2px; }
+
+  /* Buttons & Inputs */
+  .btn {
+    padding: 10px 14px; border: none; border-radius: 8px;
+    font-weight: 800; font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-gold { background: var(--gold); color: #000; width: 100%; font-size: 15px; padding: 13px; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-blue { background: var(--blue-accent); color: #fff; }
+  .btn-sm { padding: 6px 10px; font-size: 11px; }
+
+  .card-panel {
+    background: var(--bg-card); border: 1px solid #1e3a6e;
+    border-radius: 12px; padding: 14px; margin-bottom: 12px;
+  }
+  .card-panel h3 { font-size: 15px; color: var(--gold); margin-bottom: 10px; border-bottom: 1px solid #1e3a6e; padding-bottom: 6px; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
+  .form-control {
+    width: 100%; padding: 9px 11px; border-radius: 8px;
+    border: 1px solid #284b8a; background: #06142e; color: #fff; font-size: 13px;
+  }
+
+  /* Player Grid Card */
+  .player-item {
+    background: var(--bg-card); border: 1px solid #1e3a6e;
+    border-radius: 10px; padding: 10px; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .player-item img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; background: #1e3a6e; }
+  .player-item-info { flex: 1; }
+  .player-item-info h4 { font-size: 14px; font-weight: 800; }
+  .player-item-info p { font-size: 11px; color: #94a3b8; }
+  .badge-status { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #040d1f; border-top: 1px solid #1e3a6e;
+    display: flex; justify-content: space-around; padding: 8px 0; z-index: 100;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center;
+    color: var(--text-muted); font-size: 10px; font-weight: 700;
+    cursor: pointer; gap: 3px;
+  }
+  .nav-item.active { color: var(--gold); }
+  .nav-icon { font-size: 18px; }
+
+  .flex-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .toast {
+    position: fixed; top: 65px; left: 50%; transform: translateX(-50%);
+    background: var(--gold); color: #000; padding: 8px 16px; border-radius: 20px;
+    font-weight: 800; font-size: 12px; z-index: 999; display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- Top Header -->
+<div class="top-bar">
+  <div class="brand">
+    <div class="brand-logo">CB</div>
+    <div>
+      <div class="tourney-title" id="hdrTourneyName">CRICBIDD AUCTION</div>
+      <div style="font-size:10px; color:#94a3b8;" id="syncStatus">Connecting...</div>
+    </div>
+  </div>
+  <div class="role-badge" id="currentRoleBadge">VIEWER</div>
+</div>
+
+<!-- Status Banner -->
+<div class="status-banner">
+  <h4 id="bannerSub">LIVE TOURNAMENT AUCTION</h4>
+  <div class="status-box" id="bannerMain">READY FOR AUCTION</div>
+</div>
+
+<!-- Top Tabs -->
+<div class="top-tabs">
+  <div class="top-tab active" onclick="switchTopTab('teams', this)">TEAMS</div>
+  <div class="top-tab" onclick="switchTopTab('players', this)">PLAYERS</div>
+  <div class="top-tab" onclick="switchTopTab('auction', this)">LIVE BID</div>
+</div>
+
+<!-- Quick Stats Row -->
+<div class="stats-row">
+  <div class="flex-row">
+    <button class="pill pill-sold" onclick="filterPlayers('SOLD')">SOLD: <span id="cntSold">0</span></button>
+    <button class="pill pill-unsold" onclick="filterPlayers('UNSOLD')">UNSOLD: <span id="cntUnsold">0</span></button>
+    <button class="pill pill-avl" onclick="filterPlayers('AVL')">AVL: <span id="cntAvl">0</span></button>
+  </div>
+  <div class="flex-row" style="align-items:center;">
+    <button class="btn btn-sm btn-blue" onclick="toggleSound()" id="soundBtn">🔊</button>
+    <select class="sort-select" onchange="sortTeams(this.value)">
+      <option value="default">Sort By</option>
+      <option value="purse">Highest Purse</option>
+      <option value="players">Most Players</option>
+    </select>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 1. TEAMS SECTION (Home) -->
+  <div id="sec-teams" class="section active">
+    <div id="teamsListContainer"></div>
+  </div>
+
+  <!-- 2. PLAYERS SECTION (Cards & Filter) -->
+  <div id="sec-players" class="section">
+    <div class="card-panel" style="padding:10px;">
+      <div class="flex-row" style="justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; font-weight:700;">Player Registration Link:</span>
+        <button class="btn btn-sm btn-gold" style="width:auto;" onclick="copyLink('register')">📋 Copy Player Form Link</button>
+      </div>
+    </div>
+    <div id="playersListContainer"></div>
+  </div>
+
+  <!-- 3. LIVE AUCTION STAGE -->
+  <div id="sec-auction" class="section">
+    <div class="auction-stage" id="auctionStageBox">
+      <div class="timer-circle">
+        <div class="timer-num" id="timerDisplay">10</div>
+        <div class="timer-lbl">SEC</div>
+      </div>
+
+      <img id="livePlayerImg" class="player-dp" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" alt="Player">
+      <div class="player-name" id="livePlayerName">NO ACTIVE PLAYER</div>
+      <div class="player-meta" id="livePlayerMeta">Waiting for Tournament Manager to start...</div>
+
+      <div class="bid-box">
+        <div style="font-size:11px; color:#94a3b8;">CURRENT BID</div>
+        <div class="current-bid-amt" id="liveBidAmt">0</div>
+        <div class="current-bidder" id="liveBidderName">No Bids Yet</div>
+      </div>
+
+      <!-- Team Sponsor Bid Button -->
+      <div id="sponsorBidControls" style="display:none; margin-bottom:10px;">
+        <button class="btn btn-gold" id="placeBidBtn" onclick="placeTeamBid()">🔥 PLACE BID (+100)</button>
+        <div style="font-size:11px; color:#93c5fd; margin-top:5px;" id="sponsorPurseNote"></div>
+      </div>
+
+      <!-- Manager Live Controls -->
+      <div id="managerAuctionControls" style="display:none; border-top:1px solid #1e3a6e; padding-top:10px; margin-top:10px;">
+        <div style="font-size:11px; color:var(--gold); font-weight:800; margin-bottom:8px;">MANAGER LIVE CONTROLS</div>
+        <div class="flex-row" style="justify-content:center; margin-bottom:8px;">
+          <button class="btn btn-sm btn-blue" onclick="managerNextPlayer()">▶ Next Avl Player</button>
+          <button class="btn btn-sm btn-gold" style="width:auto;" onclick="managerTogglePause()" id="pauseBtn">⏸ Pause</button>
+          <button class="btn btn-sm btn-green" onclick="managerForceSold()">✔ Sold</button>
+          <button class="btn btn-sm btn-red" onclick="managerForceUnsold()">✖ Unsold</button>
+        </div>
+        <button class="btn btn-sm btn-red" style="width:100%;" onclick="managerUndoLast()">↩ Cancel / Undo Last Sold-Unsold & Resume</button>
+      </div>
+    </div>
+
+    <!-- Share Viewer Link -->
+    <div class="card-panel">
+      <div class="flex-row" style="justify-content:space-between; align-items:center;">
+        <span style="font-size:12px;">Live Viewer Link (No Login Needed):</span>
+        <button class="btn btn-sm btn-green" onclick="copyLink('viewer')">📤 Share Viewer Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. PLAYER SELF-REGISTRATION FORM -->
+  <div id="sec-register" class="section">
+    <div class="card-panel">
+      <h3>🏏 Player Registration Form</h3>
+      <div class="form-group">
+        <label>Player Full Name *</label>
+        <input type="text" id="regName" class="form-control" placeholder="e.g. Jagram Singh">
+      </div>
+      <div class="form-group">
+        <label>Age *</label>
+        <input type="number" id="regAge" class="form-control" placeholder="e.g. 24">
+      </div>
+      <div class="form-group">
+        <label>Playing Role *</label>
+        <select id="regRole" class="form-control">
+          <option value="Batsman">Batsman</option>
+          <option value="Bowler">Bowler</option>
+          <option value="All-Rounder">All-Rounder</option>
+          <option value="Wicket-Keeper">Wicket-Keeper</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Batting / Bowling Arm Style *</label>
+        <select id="regStyle" class="form-control">
+          <option value="Right-Arm Bat / Right-Arm Bowl">Right-Arm Bat / Right-Arm Bowl</option>
+          <option value="Left-Arm Bat / Left-Arm Bowl">Left-Arm Bat / Left-Arm Bowl</option>
+          <option value="Right-Arm Bat / Left-Arm Bowl">Right-Arm Bat / Left-Arm Bowl</option>
+          <option value="Left-Arm Bat / Right-Arm Bowl">Left-Arm Bat / Right-Arm Bowl</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Player DP (Photo Upload)</label>
+        <input type="file" id="regPhoto" accept="image/*" class="form-control">
+      </div>
+      <button class="btn btn-gold" onclick="submitPlayerRegistration()">Submit Player Profile</button>
+    </div>
+  </div>
+
+  <!-- 5. LOGIN & MANAGEMENT PANELS -->
+  <div id="sec-login" class="section">
+    <div class="card-panel" id="loginBox">
+      <h3>🔐 Portal Login</h3>
+      <div class="form-group">
+        <label>Select Role</label>
+        <select id="loginRole" class="form-control">
+          <option value="team">Team Sponsor</option>
+          <option value="manager">Tournament Manager</option>
+          <option value="admin">Super Admin (Owner)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>User ID</label>
+        <input type="text" id="loginId" class="form-control" placeholder="Enter ID">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" class="form-control" placeholder="Enter Password">
+      </div>
+      <button class="btn btn-gold" onclick="handleLogin()">Login Now</button>
+      <p style="font-size:11px; color:#94a3b8; margin-top:8px;">Default Super Admin ID: <b>admin</b> | Pass: <b>1234</b></p>
+    </div>
+
+    <div class="card-panel" id="loggedInBox" style="display:none;">
+      <div class="flex-row" style="justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:12px; color:#94a3b8;">Logged in as:</div>
+          <div style="font-size:16px; font-weight:800; color:var(--gold);" id="loggedUserTitle"></div>
+        </div>
+        <button class="btn btn-sm btn-red" onclick="handleLogout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="card-panel" id="superAdminPanel" style="display:none;">
+      <h3>👑 Super Admin: Create Tournament Manager</h3>
+      <div class="form-group">
+        <label>Tournament Name</label>
+        <input type="text" id="saTourneyName" class="form-control" placeholder="e.g. Kalanwali Premier League">
+      </div>
+      <div class="form-group">
+        <label>Manager Login ID</label>
+        <input type="text" id="saMgrId" class="form-control" placeholder="e.g. mgr1">
+      </div>
+      <div class="form-group">
+        <label>Manager Password</label>
+        <input type="text" id="saMgrPass" class="form-control" placeholder="e.g. pass123">
+      </div>
+      <button class="btn btn-gold" onclick="createManager()">Save Manager & Tournament</button>
+      <div id="saManagersList" style="margin-top:12px;"></div>
+    </div>
+
+    <div id="managerPanel" style="display:none;">
+      <div class="card-panel">
+        <h3>⚙️ Auction Rules & Bid Settings</h3>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <label>Base Price</label>
+            <input type="number" id="mgrBasePrice" class="form-control" value="500">
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>Bid Increment (+)</label>
+            <input type="number" id="mgrBidStep" class="form-control" value="100">
+          </div>
+        </div>
+        <button class="btn btn-blue btn-sm" onclick="saveAuctionSettings()">Update Bid Rules</button>
+      </div>
+
+      <div class="card-panel">
+        <h3>🛡️ Add Team & Sponsor ID</h3>
+        <div class="form-group">
+          <label>Team Name</label>
+          <input type="text" id="tmName" class="form-control" placeholder="e.g. Ganga Cooler XI">
+        </div>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <label>Purse Points</label>
+            <input type="number" id="tmPurse" class="form-control" placeholder="e.g. 10000">
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>Max Players</label>
+            <input type="number" id="tmMaxPlayers" class="form-control" value="15">
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <label>Sponsor ID</label>
+            <input type="text" id="tmId" class="form-control" placeholder="e.g. team1">
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>Sponsor Pass</label>
+            <input type="text" id="tmPass" class="form-control" placeholder="e.g. 1111">
+          </div>
+        </div>
+        <button class="btn btn-gold" onclick="addTeam()">+ Add Team</button>
+      </div>
+
+      <div class="card-panel">
+        <h3>📋 Manage Players (Edit / Delete / Add)</h3>
+        <button class="btn btn-sm btn-green" style="margin-bottom:8px;" onclick="switchBottomNav('register')">+ Add Player Manually</button>
+        <div id="mgrPlayersManageList"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Navigation Bar -->
+<div class="bottom-nav">
+  <div class="nav-item active" id="nav-home" onclick="switchBottomNav('home')">
+    <span class="nav-icon">🏠</span><span>HOME</span>
+  </div>
+  <div class="nav-item" id="nav-cards" onclick="switchBottomNav('cards')">
+    <span class="nav-icon">🪪</span><span>CARDS</span>
+  </div>
+  <div class="nav-item" id="nav-auction" onclick="switchBottomNav('auction')">
+    <span class="nav-icon">🔨</span><span>AUCTION</span>
+  </div>
+  <div class="nav-item" id="nav-register" onclick="switchBottomNav('register')">
+    <span class="nav-icon">📝</span><span>REG FORM</span>
+  </div>
+  <div class="nav-item" id="nav-login" onclick="switchBottomNav('login')">
+    <span class="nav-icon">🔐</span><span>LOGIN</span>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // 1. FIREBASE CONFIGURATION
+  // ==========================================
+  const FIREBASE_DB_URL = "https://cricbidd-70856-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+  let appData = {
+    settings: { tourneyName: "CRICBIDD PREMIER LEAGUE", basePrice: 500, bidStep: 100 },
+    managers: { "mgr1": { pass: "1234", tourney: "CRICBIDD PREMIER LEAGUE" } },
+    teams: {},
+    players: {},
+    auction: {
+      status: "IDLE",
+      currentPlayerId: null,
+      currentBid: 0,
+      highestBidderId: null,
+      highestBidderName: "",
+      bidTimestamp: 0,
+      remainingOnPause: 10
+    },
+    lastHistory: null
+  };
+
+  let currentUser = JSON.parse(localStorage.getItem("cricbidd_user")) || { role: "viewer", id: "guest", name: "Viewer" };
+  let playerFilter = "ALL";
+  let teamSort = "default";
+  let soundEnabled = true;
+
+  function playBeep(freq = 600, duration = 0.12) {
+    if (!soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => osc.stop(), duration * 1000);
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById("soundBtn").innerText = soundEnabled ? "🔊" : "🔇";
+    showToast(soundEnabled ? "Sound ON" : "Sound OFF");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.innerText = msg;
+    t.style.display = "block";
+    setTimeout(() => t.style.display = "none", 2500);
+  }
+
+  // ==========================================
+  // 2. REALTIME DATABASE SYNC
+  // ==========================================
+  const isFirebaseConfigured = FIREBASE_DB_URL && FIREBASE_DB_URL.startsWith("http");
+
+  async function saveStateToCloud() {
+    localStorage.setItem("cricbidd_data", JSON.stringify(appData));
+    if (!isFirebaseConfigured) {
+      renderAll();
+      return;
+    }
+    try {
+      await fetch(`${FIREBASE_DB_URL}/cricbidd.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(appData)
+      });
+      renderAll();
+    } catch (e) {
+      console.error("Sync error:", e);
+    }
+  }
+
+  async function patchAuctionState(patchObj) {
+    Object.assign(appData.auction, patchObj);
+    localStorage.setItem("cricbidd_data", JSON.stringify(appData));
+    if (!isFirebaseConfigured) {
+      renderAll();
+      return;
+    }
+    try {
+      await fetch(`${FIREBASE_DB_URL}/cricbidd/auction.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patchObj)
+      });
+      renderAll();
+    } catch (e) {}
+  }
+
+  async function fetchStateFromCloud() {
+    if (!isFirebaseConfigured) {
+      const local = localStorage.getItem("cricbidd_data");
+      if (local) appData = JSON.parse(local);
+      document.getElementById("syncStatus").innerText = "Local Demo Mode";
+      renderAll();
+      return;
+    }
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/cricbidd.json`);
+      const data = await res.json();
+      if (data) {
+        appData = {
+          settings: data.settings || appData.settings,
+          managers: data.managers || appData.managers,
+          teams: data.teams || {},
+          players: data.players || {},
+          auction: data.auction || appData.auction,
+          lastHistory: data.lastHistory || null
+        };
+      } else {
+        await saveStateToCloud();
+      }
+      document.getElementById("syncStatus").innerText = "🟢 LIVE CONNECTED";
+      renderAll();
+    } catch (e) {
+      document.getElementById("syncStatus").innerText = "🔴 Reconnecting...";
+    }
+  }
+
+  setInterval(fetchStateFromCloud, 1000);
+
+  // ==========================================
+  // 3. 10-SECOND COUNTDOWN TIMER ENGINE
+  // ==========================================
+  setInterval(() => {
+    const auc = appData.auction;
+    const timerEl = document.getElementById("timerDisplay");
+
+    if (auc.status === "LIVE" && auc.bidTimestamp > 0) {
+      const elapsed = Math.floor((Date.now() - auc.bidTimestamp) / 1000);
+      const left = Math.max(0, 10 - elapsed);
+      timerEl.innerText = left;
+
+      if (left <= 3 && left > 0) playBeep(800, 0.08);
+
+      if (left === 0 && (currentUser.role === "manager" || currentUser.role === "admin")) {
+        if (auc.highestBidderId) {
+          managerForceSold();
+        } else {
+          managerForceUnsold();
+        }
+      }
+    } else if (auc.status === "PAUSED") {
+      timerEl.innerText = auc.remainingOnPause || 10;
+    } else {
+      timerEl.innerText = "10";
+    }
+  }, 500);
+
+  // ==========================================
+  // 4. NAVIGATION & URL PARAMETERS
+  // ==========================================
+  function switchTopTab(tab, el) {
+    document.querySelectorAll(".top-tab").forEach(t => t.classList.remove("active"));
+    if (el) el.classList.add("active");
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.getElementById(`sec-${tab}`).classList.add("active");
+  }
+
+  function switchBottomNav(nav) {
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    document.getElementById(`nav-${nav}`).classList.add("active");
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+
+    if (nav === "home") switchTopTab("teams", document.querySelectorAll(".top-tab")[0]);
+    else if (nav === "cards") switchTopTab("players", document.querySelectorAll(".top-tab")[1]);
+    else if (nav === "auction") switchTopTab("auction", document.querySelectorAll(".top-tab")[2]);
+    else document.getElementById(`sec-${nav}`).classList.add("active");
+  }
+
+  function copyLink(type) {
+    const baseUrl = window.location.href.split("?")[0];
+    const link = type === "register" ? `${baseUrl}?page=register` : `${baseUrl}?page=viewer`;
+    navigator.clipboard.writeText(link);
+    showToast(`${type === "register" ? "Player Form" : "Live Viewer"} Link Copied!`);
+  }
+
+  window.addEventListener("load", () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("page") === "register") switchBottomNav("register");
+    if (params.get("page") === "viewer") switchBottomNav("auction");
+    fetchStateFromCloud();
+  });
+
+  // ==========================================
+  // 5. AUTHENTICATION
+  // ==========================================
+  function handleLogin() {
+    const role = document.getElementById("loginRole").value;
+    const id = document.getElementById("loginId").value.trim();
+    const pass = document.getElementById("loginPass").value.trim();
+
+    if (role === "admin") {
+      if (id === "admin" && pass === "1234") {
+        currentUser = { role: "admin", id: "admin", name: "Super Admin" };
+      } else return showToast("Invalid Admin Credentials!");
+    } else if (role === "manager") {
+      const mgr = appData.managers[id];
+      if (mgr && mgr.pass === pass) {
+        currentUser = { role: "manager", id: id, name: "Tournament Manager" };
+      } else return showToast("Invalid Manager ID or Password!");
+    } else if (role === "team") {
+      const team = Object.values(appData.teams).find(t => t.loginId === id && t.loginPass === pass);
+      if (team) {
+        currentUser = { role: "team", id: team.id, name: team.name };
+      } else return showToast("Invalid Team Sponsor ID or Password!");
+    }
+
+    localStorage.setItem("cricbidd_user", JSON.stringify(currentUser));
+    showToast(`Welcome ${currentUser.name}!`);
+    renderAll();
+  }
+
+  function handleLogout() {
+    currentUser = { role: "viewer", id: "guest", name: "Viewer" };
+    localStorage.setItem("cricbidd_user", JSON.stringify(currentUser));
+    showToast("Logged Out");
+    renderAll();
+  }
+
+  // ==========================================
+  // 6. SUPER ADMIN & MANAGER ACTIONS
+  // ==========================================
+  function createManager() {
+    const tourney = document.getElementById("saTourneyName").value.trim();
+    const id = document.getElementById("saMgrId").value.trim();
+    const pass = document.getElementById("saMgrPass").value.trim();
+    if (!tourney || !id || !pass) return showToast("Fill all fields!");
+
+    appData.settings.tourneyName = tourney;
+    appData.managers[id] = { pass, tourney };
+    saveStateToCloud();
+    showToast("Manager Created!");
+  }
+
+  function saveAuctionSettings() {
+    appData.settings.basePrice = parseInt(document.getElementById("mgrBasePrice").value) || 500;
+    appData.settings.bidStep = parseInt(document.getElementById("mgrBidStep").value) || 100;
+    saveStateToCloud();
+    showToast("Bid Rules Updated!");
+  }
+
+  function addTeam() {
+    const name = document.getElementById("tmName").value.trim();
+    const purse = parseInt(document.getElementById("tmPurse").value) || 0;
+    const maxPlayers = parseInt(document.getElementById("tmMaxPlayers").value) || 15;
+    const loginId = document.getElementById("tmId").value.trim();
+    const loginPass = document.getElementById("tmPass").value.trim();
+
+    if (!name || !purse || !loginId || !loginPass) return showToast("Fill all team details!");
+    const id = "team_" + Date.now();
+    appData.teams[id] = { id, name, purse, initialPurse: purse, maxPlayers, loginId, loginPass, playersCount: 0 };
+    saveStateToCloud();
+    showToast("Team Added!");
+    document.getElementById("tmName").value = "";
+  }
+
+  function deleteTeam(id) {
+    if (!confirm("Delete this team?")) return;
+    delete appData.teams[id];
+    saveStateToCloud();
+  }
+
+  function submitPlayerRegistration() {
+    const name = document.getElementById("regName").value.trim();
+    const age = document.getElementById("regAge").value.trim();
+    const role = document.getElementById("regRole").value;
+    const style = document.getElementById("regStyle").value;
+    const fileInput = document.getElementById("regPhoto");
+
+    if (!name || !age) return showToast("Enter Name and Age!");
+
+    const savePlayer = (photoData) => {
+      const id = "plr_" + Date.now();
+      appData.players[id] = {
+        id, name, age, role, style,
+        photo: photoData || "https://cdn-icons-png.flaticon.com/512/149/149071.png",
+        status: "AVL",
+        soldTo: "",
+        soldPrice: 0
+      };
+      saveStateToCloud();
+      showToast("Player Profile Registered!");
+      document.getElementById("regName").value = "";
+      document.getElementById("regAge").value = "";
+      switchBottomNav("cards");
+    };
+
+    if (fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          canvas.width = 150; canvas.height = 150;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, 150, 150);
+          savePlayer(canvas.toDataURL("image/jpeg", 0.7));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      savePlayer(null);
+    }
+  }
+
+  function deletePlayer(id) {
+    if (!confirm("Delete this player profile?")) return;
+    delete appData.players[id];
+    saveStateToCloud();
+    showToast("Player Deleted");
+  }
+
+  // ==========================================
+  // 7. LIVE AUCTION BIDDING & MANAGER CONTROLS
+  // ==========================================
+  function managerNextPlayer(specificId = null) {
+    const avlPlayers = Object.values(appData.players).filter(p => p.status === "AVL");
+    const target = specificId ? appData.players[specificId] : avlPlayers[0];
+
+    if (!target) return showToast("No Available Players Left!");
+
+    patchAuctionState({
+      status: "LIVE",
+      currentPlayerId: target.id,
+      currentBid: appData.settings.basePrice,
+      highestBidderId: null,
+      highestBidderName: "Base Price (No Bid Yet)",
+      bidTimestamp: Date.now()
+    });
+    playBeep(1000, 0.2);
+    switchBottomNav("auction");
+  }
+
+  function placeTeamBid() {
+    if (currentUser.role !== "team") return;
+    const team = appData.teams[currentUser.id];
+    const auc = appData.auction;
+
+    if (auc.status !== "LIVE") return showToast("Bidding is paused or inactive!");
+    if (auc.highestBidderId === team.id) return showToast("You already hold the highest bid!");
+
+    const nextBid = auc.highestBidderId ? (auc.currentBid + appData.settings.bidStep) : auc.currentBid;
+
+    if (team.purse < nextBid) return showToast("Insufficient Purse Points!");
+    if (team.playersCount >= team.maxPlayers) return showToast("Squad Limit Full!");
+
+    playBeep(1200, 0.15);
+    patchAuctionState({
+      currentBid: nextBid,
+      highestBidderId: team.id,
+      highestBidderName: team.name,
+      bidTimestamp: Date.now()
+    });
+  }
+
+  function managerTogglePause() {
+    const auc = appData.auction;
+    if (auc.status === "LIVE") {
+      const elapsed = Math.floor((Date.now() - auc.bidTimestamp) / 1000);
+      const left = Math.max(1, 10 - elapsed);
+      patchAuctionState({ status: "PAUSED", remainingOnPause: left });
+    } else if (auc.status === "PAUSED") {
+      const adjustedStart = Date.now() - ((10 - (auc.remainingOnPause || 10)) * 1000);
+      patchAuctionState({ status: "LIVE", bidTimestamp: adjustedStart });
+    }
+  }
+
+  function managerForceSold() {
+    const auc = appData.auction;
+    if (!auc.currentPlayerId || !auc.highestBidderId) return showToast("No bidder to sell!");
+
+    const plr = appData.players[auc.currentPlayerId];
+    const team = appData.teams[auc.highestBidderId];
+
+    appData.lastHistory = {
+      type: "SOLD",
+      playerId: plr.id,
+      teamId: team.id,
+      price: auc.currentBid
+    };
+
+    plr.status = "SOLD";
+    plr.soldTo = team.name;
+    plr.soldPrice = auc.currentBid;
+
+    team.purse -= auc.currentBid;
+    team.playersCount = (team.playersCount || 0) + 1;
+
+    appData.auction.status = "SOLD";
+    appData.auction.bidTimestamp = 0;
+
+    playBeep(1500, 0.3);
+    saveStateToCloud();
+    showToast(`SOLD to ${team.name} for ${auc.currentBid}!`);
+  }
+
+  function managerForceUnsold() {
+    const auc = appData.auction;
+    if (!auc.currentPlayerId) return;
+
+    const plr = appData.players[auc.currentPlayerId];
+    appData.lastHistory = {
+      type: "UNSOLD",
+      playerId: plr.id
+    };
+
+    plr.status = "UNSOLD";
+    appData.auction.status = "UNSOLD";
+    appData.auction.bidTimestamp = 0;
+
+    saveStateToCloud();
+    showToast(`${plr.name} Marked UNSOLD`);
+  }
+
+  function managerUndoLast() {
+    const hist = appData.lastHistory;
+    if (!hist) return showToast("Nothing to Cancel/Undo!");
+
+    const plr = appData.players[hist.playerId];
+    if (plr) {
+      plr.status = "AVL";
+      plr.soldTo = "";
+      plr.soldPrice = 0;
+    }
+
+    if (hist.type === "SOLD" && appData.teams[hist.teamId]) {
+      appData.teams[hist.teamId].purse += hist.price;
+      appData.teams[hist.teamId].playersCount = Math.max(0, appData.teams[hist.teamId].playersCount - 1);
+    }
+
+    appData.auction = {
+      status: "PAUSED",
+      currentPlayerId: hist.playerId,
+      currentBid: hist.price || appData.settings.basePrice,
+      highestBidderId: null,
+      highestBidderName: "Resumed - Ready for Bid",
+      bidTimestamp: 0,
+      remainingOnPause: 10
+    };
+    appData.lastHistory = null;
+
+    saveStateToCloud();
+    showToast("Decision Cancelled! Auction Resumed.");
+  }
+
+  // ==========================================
+  // 8. UI RENDERING
+  // ==========================================
+  function filterPlayers(status) {
+    playerFilter = status;
+    switchBottomNav("cards");
+    renderAll();
+  }
+
+  function sortTeams(val) {
+    teamSort = val;
+    renderAll();
+  }
+
+  function renderAll() {
+    document.getElementById("hdrTourneyName").innerText = appData.settings.tourneyName;
+    document.getElementById("currentRoleBadge").innerText = currentUser.role.toUpperCase();
+
+    const allPlayers = Object.values(appData.players);
+    document.getElementById("cntSold").innerText = allPlayers.filter(p => p.status === "SOLD").length;
+    document.getElementById("cntUnsold").innerText = allPlayers.filter(p => p.status === "UNSOLD").length;
+    document.getElementById("cntAvl").innerText = allPlayers.filter(p => p.status === "AVL").length;
+
+    const auc = appData.auction;
+    document.getElementById("bannerMain").innerText =
+      auc.status === "LIVE" ? "🔴 LIVE BIDDING IN PROGRESS" :
+      auc.status === "PAUSED" ? "⏸ AUCTION PAUSED" :
+      auc.status === "SOLD" ? `✅ SOLD: ${auc.highestBidderName}` :
+      auc.status === "UNSOLD" ? "❌ PLAYER UNSOLD" : "TOURNAMENT AUCTION";
+
+    let teamsArr = Object.values(appData.teams);
+    if (teamSort === "purse") teamsArr.sort((a, b) => b.purse - a.purse);
+    if (teamSort === "players") teamsArr.sort((a, b) => (b.playersCount || 0) - (a.playersCount || 0));
+
+    const teamsContainer = document.getElementById("teamsListContainer");
+    teamsContainer.innerHTML = teamsArr.length === 0
+      ? `<div class="card-panel" style="text-align:center; color:#94a3b8;">No teams added yet.</div>`
+      : teamsArr.map(t => {
+          const maxBid = t.purse;
+          return `
+            <div class="team-card">
+              <div class="team-left">
+                <div class="team-shield">${t.name.substring(0, 3).toUpperCase()}</div>
+                <div class="team-info">
+                  <h3>${t.name}</h3>
+                  <div class="team-count">${t.playersCount || 0} / ${t.maxPlayers}</div>
+                  <div class="team-max">Max <span>${maxBid}</span></div>
+                </div>
+              </div>
+              <div class="team-right">
+                <div class="team-purse">${t.purse}</div>
+                <div class="team-res">ID: ${t.loginId}</div>
+                ${(currentUser.role === "manager" || currentUser.role === "admin") ?
+                  `<button class="btn btn-sm btn-red" style="margin-top:4px;" onclick="deleteTeam('${t.id}')">Del</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+    const filtered = playerFilter === "ALL" ? allPlayers : allPlayers.filter(p => p.status === playerFilter);
+    const playersContainer = document.getElementById("playersListContainer");
+    playersContainer.innerHTML = filtered.length === 0
+      ? `<div class="card-panel" style="text-align:center; color:#94a3b8;">No players in this list.</div>`
+      : filtered.map(p => `
+          <div class="player-item">
+            <img src="${p.photo}" alt="DP">
+            <div class="player-item-info">
+              <h4>${p.name} (${p.age}y)</h4>
+              <p>${p.role} • ${p.style}</p>
+              ${p.status === "SOLD" ? `<p style="color:#4ade80; font-weight:700;">Sold to ${p.soldTo} (${p.soldPrice})</p>` : ""}
+            </div>
+            <div style="text-align:right;">
+              <span class="badge-status" style="background:${p.status==='SOLD'?'#16a34a':p.status==='UNSOLD'?'#dc2626':'#eab308'}; color:${p.status==='AVL'?'#000':'#fff'};">
+                ${p.status}
+              </span>
+              ${(currentUser.role === "manager" || currentUser.role === "admin") && p.status === "AVL" ?
+                `<br><button class="btn btn-sm btn-blue" style="margin-top:5px;" onclick="managerNextPlayer('${p.id}')">Bid Now</button>` : ""}
+            </div>
+          </div>
+        `).join("");
+
+    const curPlr = auc.currentPlayerId ? appData.players[auc.currentPlayerId] : null;
+    if (curPlr) {
+      document.getElementById("livePlayerImg").src = curPlr.photo;
+      document.getElementById("livePlayerName").innerText = `${curPlr.name} (${curPlr.age} Yrs)`;
+      document.getElementById("livePlayerMeta").innerText = `${curPlr.role} | ${curPlr.style}`;
+      document.getElementById("liveBidAmt").innerText = auc.currentBid;
+      document.getElementById("liveBidderName").innerText = auc.highestBidderName || "No Bids Yet";
+    } else {
+      document.getElementById("livePlayerName").innerText = "WAITING FOR PLAYER";
+      document.getElementById("livePlayerMeta").innerText = "Manager will bring next player on screen";
+      document.getElementById("liveBidAmt").innerText = "0";
+      document.getElementById("liveBidderName").innerText = "-";
+    }
+
+    const sponsorBox = document.getElementById("sponsorBidControls");
+    if (currentUser.role === "team" && appData.teams[currentUser.id]) {
+      sponsorBox.style.display = "block";
+      const myTeam = appData.teams[currentUser.id];
+      const nextAmt = auc.highestBidderId ? (auc.currentBid + appData.settings.bidStep) : auc.currentBid;
+      document.getElementById("placeBidBtn").innerText = `🔥 BID ${nextAmt} (${myTeam.name})`;
+      document.getElementById("sponsorPurseNote").innerText = `Your Remaining Purse: ${myTeam.purse}`;
+    } else {
+      sponsorBox.style.display = "none";
+    }
+
+    const mgrBox = document.getElementById("managerAuctionControls");
+    if (currentUser.role === "manager" || currentUser.role === "admin") {
+      mgrBox.style.display = "block";
+      document.getElementById("pauseBtn").innerText = auc.status === "PAUSED" ? "▶ Resume" : "⏸ Pause";
+    } else {
+      mgrBox.style.display = "none";
+    }
+
+    const isGuest = currentUser.role === "viewer";
+    document.getElementById("loginBox").style.display = isGuest ? "block" : "none";
+    document.getElementById("loggedInBox").style.display = isGuest ? "none" : "block";
+    document.getElementById("loggedUserTitle").innerText = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+
+    document.getElementById("superAdminPanel").style.display = currentUser.role === "admin" ? "block" : "none";
+    document.getElementById("managerPanel").style.display = (currentUser.role === "manager" || currentUser.role === "admin") ? "block" : "none";
+
+    if (currentUser.role === "manager" || currentUser.role === "admin") {
+      document.getElementById("mgrPlayersManageList").innerHTML = allPlayers.map(p => `
+        <div class="flex-row" style="justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #1e3a6e;">
+          <span style="font-size:12px;">${p.name} (${p.role}) - <b>${p.status}</b></span>
+          <button class="btn btn-sm btn-red" onclick="deletePlayer('${p.id}')">Delete</button>
+        </div>
+      `).join("");
+    }
+  }
+</script>
+</body>
+</html>
